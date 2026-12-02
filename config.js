@@ -28,8 +28,6 @@ const charProp = () => ({
     color: r.BLACK,
 });
 
-const char = {};
-
 const wpmProp = {
     x: 300,
     y: 100,

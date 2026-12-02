@@ -1,6 +1,6 @@
 const r = require("raylib");
 
-const drawDebug = function (world) {
+const drawDebug = (world) => {
     r.DrawText(
         `Mismatch : ${world.sentenceState.mismatch}`,
         10,

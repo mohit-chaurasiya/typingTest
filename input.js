@@ -61,8 +61,6 @@ const updateInput = (sentence, inputText, sentenceProp, word) => {
         handleChar(key, inputText, char, sentence, sentenceProp, word);
         key = r.GetCharPressed();
     }
-
-    return inputText;
 };
 
 const handleBackspace = (inputText) => {
@@ -71,15 +69,13 @@ const handleBackspace = (inputText) => {
 };
 
 const update = (sentence, inputText, word, sentenceProp) => {
-    inputText = updateInput(sentence, inputText, sentenceProp, word);
+    updateInput(sentence, inputText, sentenceProp, word);
 
     if (r.IsKeyPressed(r.KEY_BACKSPACE) && inputText.length > 0) {
-        inputText = handleBackspace(inputText);
+        handleBackspace(inputText);
         word.inputWord = word.inputWord.slice(0, -1);
         sentenceProp.sentenceIndex -= 1;
     }
-
-    return inputText;
 };
 
 module.exports = {

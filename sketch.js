@@ -14,17 +14,17 @@ const {
     initWordState,
 } = require("./config");
 
-const running = function () {
+const running = () => {
     return !r.WindowShouldClose();
 };
 
-const initializeWindow = function ({ height, width, title, fps }) {
+const initializeWindow = ({ height, width, title, fps }) => {
     r.SetTraceLogLevel(r.LOG_NONE);
     r.InitWindow(width, height, title);
     r.SetTargetFPS(fps);
 };
 
-const setup = function () {
+const setup = () => {
     const data = s.getSentence(d.words);
     const sentence = s.create({
         data,
@@ -60,7 +60,7 @@ const setup = function () {
     };
 };
 
-const update = function (world) {
+const update = (world) => {
     const key = r.GetKeyPressed();
     const { sentence, sentenceState, result, screen, word, typing } = world;
     typing.isComplete = sentenceState.sentenceLength === word.inputText.length;
@@ -78,15 +78,10 @@ const update = function (world) {
 
     typing.frameCounter++;
 
-    word.inputText = input.update(
-        sentence.data,
-        word.inputText,
-        word,
-        sentenceState,
-    );
+    input.update(sentence.data, word.inputText, word, sentenceState);
 };
 
-const draw = function (world) {
+const draw = (world) => {
     const { sentence, textBox, result, typing, sentenceState, word, screen } =
         world;
 
@@ -110,7 +105,7 @@ const draw = function (world) {
     r.EndDrawing();
 };
 
-const tearDown = function () {
+const tearDown = () => {
     return r.CloseWindow();
 };
 
