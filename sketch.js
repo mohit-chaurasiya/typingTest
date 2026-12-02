@@ -3,115 +3,108 @@ const s = require("./sentence");
 const d = require("./data");
 const input = require("./input");
 const debug = require("./debug");
-const { wpm, accuracy } = require("./geometry");
+const { drawAccuracy, drawBlink, drawWPM } = require("./drawHelpers");
+
+const {
+    sentence: sentenceProp,
+    textBox: textBoxProp,
+    screen,
+    charProp,
+    intitTypingState,
+    initWordState,
+} = require("./config");
 
 const running = function () {
     return !r.WindowShouldClose();
 };
 
-const setup = function () {
-    const HEIGHT = 400;
-    const WIDTH = 1500;
-    const TITLE = "Typing Test";
-    const FPS = 60;
+const initializeWindow = function ({ height, width, title, fps }) {
+    r.SetTraceLogLevel(r.LOG_NONE);
+    r.InitWindow(width, height, title);
+    r.SetTargetFPS(fps);
+};
 
+const setup = function () {
     const data = s.getSentence(d.words);
     const sentence = s.create({
         data,
-        font: 24,
-        x: 10,
-        y: 20,
-        color: r.GRAY,
+        font: sentenceProp.fontSize,
+        x: sentenceProp.x,
+        y: sentenceProp.y,
+        color: sentenceProp.color,
     });
 
-    const sentenceLength = sentence.data.length - 1;
+    const sentenceLength = sentence.data.length;
 
-    const textBox = input.createTextBox({
-        x: 20,
-        y: 150,
-        height: 100,
-        width: WIDTH,
-        color: r.WHITE,
-    });
-    const inputText = [];
-    const inputWord = "";
+    const textBox = input.createTextBox(textBoxProp);
 
-    r.SetTraceLogLevel(r.LOG_NONE);
-    r.InitWindow(WIDTH, HEIGHT, TITLE);
-    r.SetTargetFPS(FPS);
+    initializeWindow(screen);
 
     return {
-        screen: {
-            height: HEIGHT,
-            width: WIDTH,
-            fps: FPS,
-        },
-
+        screen,
         sentence,
         textBox,
-        inputText,
-        word: {
-            inputWord,
-        },
-        sentenceProperty: {
+        word: initWordState(),
+        sentenceState: {
             mismatch: 0,
             sentenceIndex: 0,
-            charX: textBox.x + 5,
+            charX: charProp().x,
             sentenceLength,
         },
         result: {
             time: 0,
+            wordPerMinute: 0,
         },
-        isTypingComplete: false,
+
+        typing: intitTypingState(),
     };
 };
 
 const update = function (world) {
-    const { sentence, sentenceProperty, result, screen, isTypingComplete } =
-        world;
-    world.isTypingComplete =
-        sentenceProperty.sentenceLength === world.inputText.length;
+    const key = r.GetKeyPressed();
+    const { sentence, sentenceState, result, screen, word, typing } = world;
+    typing.isComplete = sentenceState.sentenceLength === word.inputText.length;
 
-    if (isTypingComplete) {
+    if (typing.isComplete) {
         return false;
     }
-    result.time += 1 / screen.fps;
+    if (key) {
+        typing.isStart = true;
+    }
 
-    world.inputText = input.update(
+    if (typing.isStart) {
+        result.time += 1 / screen.fps;
+    }
+
+    typing.frameCounter++;
+
+    word.inputText = input.update(
         sentence.data,
-        world.inputText,
-        world.word,
-        sentenceProperty,
+        word.inputText,
+        word,
+        sentenceState,
     );
 };
 
-const drawWPMandAccuracy = function (time, length, mismatch) {
-    const wordPerMinute = wpm(Math.floor(time), length);
-    const correctAccuracy = Math.floor(accuracy(mismatch, length + 1));
-    r.DrawText(`WPM : ${wordPerMinute}`, 900, 20, 18, r.GRAY);
-    r.DrawText(`Accuracy : ${correctAccuracy} %`, 1200, 20, 18, r.GRAY);
-};
-
 const draw = function (world) {
-    const {
-        sentence,
-        textBox,
-        inputText,
-        result,
-        isTypingComplete,
-        sentenceProperty,
-    } = world;
+    const { sentence, textBox, result, typing, sentenceState, word, screen } =
+        world;
 
-    const { mismatch } = sentenceProperty;
+    const { mismatch, sentenceLength } = sentenceState;
     r.BeginDrawing();
     r.ClearBackground(r.RAYWHITE);
 
-    s.draw(sentence);
     input.draw(textBox);
-    input.drawCharacter(inputText);
-    if (isTypingComplete) {
-        drawWPMandAccuracy(result.time, sentence.data.length - 1, mismatch);
+    s.draw(sentence);
+    input.drawCharacter(word.inputText);
+    r.DrawText(`Time: ${Math.floor(result.time)} sec`, 20, 100, 24, r.BLACK);
+    drawBlink(word, typing, screen.fps);
+
+    if (typing.isComplete) {
+        drawWPM(result.time, sentenceLength);
+        drawAccuracy(sentenceLength, mismatch);
     }
+
     debug.drawDebug(world);
 
     r.EndDrawing();

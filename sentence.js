@@ -21,12 +21,8 @@ const { randomNumber } = require("./geometry");
 // };
 
 const generateRandomSentence = function (words) {
-    let sentence = "";
-    const space = " ";
     const pos = Math.floor(randomNumber(0, words.length));
-    sentence += words[pos].concat(space);
-
-    return sentence;
+    return words[pos];
 };
 
 const getSentence = function (words) {
@@ -46,8 +42,7 @@ const create = function ({ data, font, x, y, color }) {
 };
 
 const draw = function (sentence) {
-    const { data, x, font, color } = sentence;
-    let y = 20;
+    const { data, x, y, font, color } = sentence;
     r.DrawText(data, x, y, font, color);
 };
 

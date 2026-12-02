@@ -14,8 +14,7 @@ const wpm = function (time, length) {
 };
 
 const accuracy = function (mismatch, total) {
-    const misMatchAccuracy = (mismatch / total) * 100;
-    const correctAccuracy = 100 - misMatchAccuracy;
+    const correctAccuracy = ((total - mismatch) / total) * 100;
     return correctAccuracy;
 };
 

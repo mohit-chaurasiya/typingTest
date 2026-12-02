@@ -1,70 +1,76 @@
 const r = require("raylib");
 const { isEqual } = require("./geometry");
+const { charProp } = require("./config");
 
-const createTextBox = function ({ color, ...dimension }) {
-    return {
-        dim: { ...dimension },
-        color,
-    };
+const createTextBox = ({ color, ...dimension }) => {
+    return { dim: { ...dimension }, color };
 };
 
-const draw = function ({ dim, color }) {
+const draw = ({ dim, color }) => {
     r.DrawRectangleRec(dim, color);
 };
 
-const createChar = function (char, x, y, fontSize, color) {
-    return {
-        char,
-        x,
-        y,
-        fontSize,
-        color,
-    };
+const createChar = (char, x, y, fontSize, color) => {
+    return { char, x, y, fontSize, color };
 };
 
-const drawCharacter = function (inputText) {
-    for (const elem of inputText) {
+const drawCharacter = (inputText) => {
+    inputText.forEach((elem) => {
         r.DrawText(elem.char, elem.x, elem.y, elem.fontSize, elem.color);
+    });
+};
+
+const isCharSame = (char, sentence, sentenceIndex) => {
+    return isEqual(char, sentence.at(sentenceIndex));
+};
+
+const updateMismatch = (sentenceProp) => (sentenceProp.mismatch += 1);
+
+const addCharToInput = (char, color, inputText, word, sentenceProp) => {
+    const { x, y, fontSize } = charProp();
+    const textWidth = r.MeasureText(word.inputWord, fontSize);
+    const newChar = createChar(char, x + textWidth, y, fontSize, color);
+
+    inputText.push(newChar);
+    word.inputWord += char;
+    sentenceProp.sentenceIndex += 1;
+};
+
+const handleChar = (key, inputText, char, sentence, sentenceProp, word) => {
+    const { sentenceIndex } = sentenceProp;
+    const isAlphanumeric = key >= 32 && key <= 122;
+    const isInputLengthLimit = inputText.length < sentence.length;
+
+    let color = r.BLACK;
+
+    if (!isCharSame(char, sentence, sentenceIndex) && isInputLengthLimit) {
+        updateMismatch(sentenceProp);
+        color = r.RED;
+    }
+
+    if (isAlphanumeric && isInputLengthLimit) {
+        addCharToInput(char, color, inputText, word, sentenceProp);
     }
 };
 
-const isCharSame = function (char, sentence, sentenceProp) {
-    return isEqual(char, sentence.at(sentenceProp.sentenceIndex));
-};
-
-const updateInput = function (sentence, inputText, sentenceProp, word) {
+const updateInput = (sentence, inputText, sentenceProp, word) => {
     let key = r.GetCharPressed();
     const char = String.fromCharCode(key);
 
     while (key > 0) {
-        const isAlphanumeric = key >= 32 && key <= 122;
-        const isInputLengthLimit = inputText.length < sentence.length;
-        let color = r.BLACK;
-
-        if (!isCharSame(char, sentence, sentenceProp) && isInputLengthLimit) {
-            sentenceProp.mismatch += 1;
-            color = r.RED;
-        }
-        const textWidth = r.MeasureText(word.inputWord, 24);
-
-        if (isAlphanumeric && isInputLengthLimit) {
-            inputText.push(createChar(char, 20 + textWidth, 150, 24, color));
-            word.inputWord += char;
-            sentenceProp.sentenceIndex += 1;
-        }
-
+        handleChar(key, inputText, char, sentence, sentenceProp, word);
         key = r.GetCharPressed();
     }
 
     return inputText;
 };
 
-const handleBackspace = function (inputText) {
+const handleBackspace = (inputText) => {
     inputText.pop();
     return inputText;
 };
 
-const update = function (sentence, inputText, word, sentenceProp) {
+const update = (sentence, inputText, word, sentenceProp) => {
     inputText = updateInput(sentence, inputText, sentenceProp, word);
 
     if (r.IsKeyPressed(r.KEY_BACKSPACE) && inputText.length > 0) {

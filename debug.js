@@ -2,14 +2,14 @@ const r = require("raylib");
 
 const drawDebug = function (world) {
     r.DrawText(
-        `Mismatch : ${world.sentenceProperty.mismatch}`,
+        `Mismatch : ${world.sentenceState.mismatch}`,
         10,
         300,
         20,
         r.RED,
     );
     r.DrawText(
-        `Index of sentence : ${world.sentenceProperty.sentenceIndex}`,
+        `Index of sentence : ${world.sentenceState.sentenceIndex}`,
         400,
         300,
         20,
