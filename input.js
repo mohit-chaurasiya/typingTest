@@ -1,6 +1,5 @@
 const r = require("raylib");
-const { isEqual } = require("./geometry");
-const { charProp } = require("./config");
+const { userInput } = require("./config");
 
 const createTextBox = ({ color, ...dimension }) => {
     return { dim: { ...dimension }, color };
@@ -20,14 +19,14 @@ const drawCharacter = (inputText) => {
     });
 };
 
-const isCharSame = (char, sentence, sentenceIndex) => {
-    return isEqual(char, sentence.at(sentenceIndex));
+const isValidPartOfSentence = (char, sentence, partIndex) => {
+    return sentence.at(partIndex) == char;
 };
 
 const updateMismatch = (sentenceProp) => (sentenceProp.mismatch += 1);
 
 const addCharToInput = (char, color, inputText, word, sentenceProp) => {
-    const { x, y, fontSize } = charProp();
+    const { x, y, fontSize } = userInput();
     const textWidth = r.MeasureText(word.inputWord, fontSize);
     const newChar = createChar(char, x + textWidth, y, fontSize, color);
 
@@ -36,29 +35,28 @@ const addCharToInput = (char, color, inputText, word, sentenceProp) => {
     sentenceProp.sentenceIndex += 1;
 };
 
-const handleChar = (key, inputText, char, sentence, sentenceProp, word) => {
+const handleChar = (key, inputText, sentence, sentenceProp, word) => {
     const { sentenceIndex } = sentenceProp;
-    const isAlphanumeric = key >= 32 && key <= 122;
-    const isInputLengthLimit = inputText.length < sentence.length;
-
+    const isValidKey = key >= 32 && key <= 122;
     let color = r.BLACK;
+    let char = String.fromCharCode(key);
 
-    if (!isCharSame(char, sentence, sentenceIndex) && isInputLengthLimit) {
+    if (!isValidPartOfSentence(char, sentence, sentenceIndex)) {
         updateMismatch(sentenceProp);
+        char = sentence.at(sentenceIndex);
         color = r.RED;
     }
 
-    if (isAlphanumeric && isInputLengthLimit) {
+    if (isValidKey) {
         addCharToInput(char, color, inputText, word, sentenceProp);
     }
 };
 
 const updateInput = (sentence, inputText, sentenceProp, word) => {
     let key = r.GetCharPressed();
-    const char = String.fromCharCode(key);
 
     while (key > 0) {
-        handleChar(key, inputText, char, sentence, sentenceProp, word);
+        handleChar(key, inputText, sentence, sentenceProp, word);
         key = r.GetCharPressed();
     }
 };

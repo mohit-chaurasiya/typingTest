@@ -1,26 +1,21 @@
 const r = require("raylib");
-const { wpm, accuracy } = require("./geometry");
 const { wpmProp, accuracyProp, blinkProp } = require("./config");
 
-const drawAccuracy = (length, mismatch) => {
-    const correctAccuracy = Math.floor(accuracy(mismatch, length + 1));
+const drawAccuracy = (accuracy) => {
     const { x, y, font, color } = wpmProp;
-
-    r.DrawText(`Accuracy : ${correctAccuracy} %`, x, y, font, color);
+    r.DrawText(`Accuracy : ${accuracy} %`, x, y, font, color);
 };
 
-const drawWPM = (time, length) => {
-    const wordPerMinute = wpm(Math.floor(time), length);
+const drawWPM = (wpm) => {
     const { x, y, font, color } = accuracyProp;
-
-    r.DrawText(`WPM : ${wordPerMinute}`, x, y, font, color);
+    r.DrawText(`WPM : ${wpm}`, x, y, font, color);
 };
 
-const drawBlink = (word, typing, fps) => {
-    const isBlinking = Math.floor(typing.frameCounter / fps) % 2 === 0;
+const drawBlink = (word, { frameCounter }, fps) => {
+    const isBlinking = Math.floor(frameCounter / fps) % 2 === 0;
     const { x, y, font, color } = blinkProp;
 
-    if (!typing.isComplete && !isBlinking) {
+    if (!isBlinking) {
         const textWidth = r.MeasureText(word.inputWord, font);
         r.DrawText("|", x + textWidth, y, font, color);
     }

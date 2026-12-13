@@ -9,10 +9,11 @@ const {
     sentence: sentenceProp,
     textBox: textBoxProp,
     screen,
-    charProp,
+    userInput,
     intitTypingState,
     initWordState,
 } = require("./config");
+const { wpm, accuracy } = require("./geometry");
 
 const running = () => {
     return !r.WindowShouldClose();
@@ -25,8 +26,8 @@ const initializeWindow = ({ height, width, title, fps }) => {
 };
 
 const setup = () => {
-    const data = s.getSentence(d.words);
-    const sentence = s.create({
+    let data = s.getSentence(d.words);
+    const targetText = s.create({
         data,
         font: sentenceProp.fontSize,
         x: sentenceProp.x,
@@ -34,40 +35,104 @@ const setup = () => {
         color: sentenceProp.color,
     });
 
-    const sentenceLength = sentence.data.length;
-
     const textBox = input.createTextBox(textBoxProp);
 
     initializeWindow(screen);
 
     return {
         screen,
-        sentence,
+        targetText,
         textBox,
         word: initWordState(),
         sentenceState: {
             mismatch: 0,
             sentenceIndex: 0,
-            charX: charProp().x,
-            sentenceLength,
+            charX: userInput().x,
         },
         result: {
+            //fixme: name this better
+
             time: 0,
             wordPerMinute: 0,
+            accuracy: 0,
         },
 
         typing: intitTypingState(),
     };
 };
 
+const resetTargetText = (world) => {
+    data = s.getSentence(d.words);
+    world.targetText = s.create({
+        data,
+        font: sentenceProp.fontSize,
+        x: sentenceProp.x,
+        y: sentenceProp.y,
+        color: sentenceProp.color,
+    });
+};
+
+const resetWord = (word) => {
+    word.inputText = [];
+    word.inputWord = "";
+};
+
+const resetResult = (result) => {
+    result.time = 0;
+    result.wordPerMinute = 0;
+    result.accuracy = 0;
+};
+
+const resetSentenceState = (sentenceState) => {
+    sentenceState.mismatch = 0;
+    sentenceState.sentenceIndex = 0;
+};
+
+const resetTyping = (typing) => {
+    typing.isComplete = false;
+    typing.isStart = false;
+};
+
+const reset = (world) => {
+    const { sentenceState, result, word, typing } = world;
+
+    resetTargetText(world);
+    resetWord(word);
+    resetResult(result);
+    resetSentenceState(sentenceState);
+    resetTyping(typing);
+};
+
+const refresh = (world) => {
+    data = s.getSentence(d.words);
+    world.targetText = s.create({
+        data,
+        font: sentenceProp.fontSize,
+        x: sentenceProp.x,
+        y: sentenceProp.y,
+        color: sentenceProp.color,
+    });
+};
+
+// i need to add the referesh fucntion inside the update
+
 const update = (world) => {
     const key = r.GetKeyPressed();
-    const { sentence, sentenceState, result, screen, word, typing } = world;
-    typing.isComplete = sentenceState.sentenceLength === word.inputText.length;
+    const { targetText, sentenceState, result, screen, word, typing } = world;
+    const dataLength = targetText.data.length;
+
+    typing.isComplete = dataLength === word.inputText.length;
+
+    if (r.IsKeyPressed(r.KEY_ENTER) && typing.isComplete) {
+        reset(world);
+    }
 
     if (typing.isComplete) {
+        result.wordPerMinute = wpm(result.time, dataLength);
+        result.accuracy = accuracy(sentenceState.mismatch, dataLength);
         return false;
     }
+
     if (key) {
         typing.isStart = true;
     }
@@ -78,27 +143,29 @@ const update = (world) => {
 
     typing.frameCounter++;
 
-    input.update(sentence.data, word.inputText, word, sentenceState);
+    input.update(targetText.data, word.inputText, word, sentenceState);
 };
 
 const draw = (world) => {
-    const { sentence, textBox, result, typing, sentenceState, word, screen } =
-        world;
+    const { targetText, textBox, result, typing, word, screen } = world;
+    const { accuracy, wordPerMinute } = result;
 
-    const { mismatch, sentenceLength } = sentenceState;
     r.BeginDrawing();
     r.ClearBackground(r.RAYWHITE);
 
     input.draw(textBox);
-    s.draw(sentence);
+    s.draw(targetText);
     input.drawCharacter(word.inputText);
     r.DrawText(`Time: ${Math.floor(result.time)} sec`, 20, 100, 24, r.BLACK);
     drawBlink(word, typing, screen.fps);
 
-    if (typing.isComplete) {
-        drawWPM(result.time, sentenceLength);
-        drawAccuracy(sentenceLength, mismatch);
-    }
+    // if (typing.isComplete) {
+    //     drawWPM(wordPerMinute);
+    //     drawAccuracy(accuracy);
+    // }
+
+    drawWPM(wordPerMinute);
+    drawAccuracy(accuracy);
 
     debug.drawDebug(world);
 

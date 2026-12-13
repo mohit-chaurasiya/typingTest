@@ -21,7 +21,7 @@ const textBox = {
     color: r.WHITE,
 };
 
-const charProp = () => ({
+const userInput = () => ({
     x: textBox.x + 5,
     y: 150,
     fontSize: sentence.fontSize,
@@ -66,7 +66,7 @@ const initWordState = () => {
 module.exports = {
     sentence,
     textBox,
-    charProp,
+    userInput,
     screen,
     wpmProp,
     accuracyProp,
