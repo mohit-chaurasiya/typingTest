@@ -114,13 +114,14 @@ const refresh = (world) => {
     });
 };
 
-// i need to add the referesh fucntion inside the update
-
 const update = (world) => {
-    const key = r.GetKeyPressed();
     const { targetText, sentenceState, result, screen, word, typing } = world;
     const dataLength = targetText.data.length;
 
+    if (r.IsKeyPressed(r.KEY_ENTER) && r.IsKeyDown(r.KEY_TAB)) {
+        refresh(world);
+    }
+    const key = r.GetKeyPressed();
     typing.isComplete = dataLength === word.inputText.length;
 
     if (r.IsKeyPressed(r.KEY_ENTER) && typing.isComplete) {
@@ -158,11 +159,6 @@ const draw = (world) => {
     input.drawCharacter(word.inputText);
     r.DrawText(`Time: ${Math.floor(result.time)} sec`, 20, 100, 24, r.BLACK);
     drawBlink(word, typing, screen.fps);
-
-    // if (typing.isComplete) {
-    //     drawWPM(wordPerMinute);
-    //     drawAccuracy(accuracy);
-    // }
 
     drawWPM(wordPerMinute);
     drawAccuracy(accuracy);
