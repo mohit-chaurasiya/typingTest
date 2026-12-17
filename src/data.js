@@ -84,6 +84,8 @@ const words = [
     "small steps taken consistently can create significant improvements in your personal and professional life",
 ];
 
+const getSentenceData = (type) => {};
+
 module.exports = {
     words,
 };
