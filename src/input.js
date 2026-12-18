@@ -1,11 +1,11 @@
 const r = require("raylib");
-const { userInput } = require("./config");
+const { config } = require("./config");
 
 const createTextBox = ({ color, ...dimension }) => {
   return { dim: { ...dimension }, color };
 };
 
-const draw = ({ dim, color }) => {
+const drawTextBox = ({ dim, color }) => {
   r.DrawRectangleRec(dim, color);
 };
 
@@ -20,14 +20,14 @@ const drawCharacter = (inputText) => {
   });
 };
 
-const isValidPartOfSentence = (char, sentence, partIndex) => {
-  return sentence.at(partIndex) == char;
+const isExpectedCharacter = (char, sentence, sentenceIndex) => {
+  return sentence.at(sentenceIndex) === char;
 };
 
-const updateMismatch = (sentenceProp) => (sentenceProp.mismatch += 1);
+const updateMismatch = (sentenceState) => (sentenceState.mismatch += 1);
 
-const addCharToInput = (style, char, color, inputText, word, sentenceProp) => {
-  const { x, y, fontSize } = userInput();
+const addCharToInput = (style, char, color, inputText, word, sentenceState) => {
+  const { x, y, fontSize } = config().userInput();
 
   const textPosition = r.MeasureTextEx(style, word.inputWord, fontSize, 0);
   textPosition.y = y;
@@ -36,59 +36,64 @@ const addCharToInput = (style, char, color, inputText, word, sentenceProp) => {
 
   inputText.push(newChar);
   word.inputWord += char;
-  sentenceProp.sentenceIndex += 1;
+  sentenceState.sentenceIndex += 1;
 };
 
-const handleChar = (style, key, inputText, sentence, sentenceProp, word) => {
-  const { sentenceIndex } = sentenceProp;
+const processTypedChar = (
+  style,
+  key,
+  inputText,
+  sentence,
+  sentenceState,
+  word,
+) => {
+  const { sentenceIndex } = sentenceState;
   const isValidKey = key >= 32 && key <= 122;
   let color = r.BLACK;
   let char = String.fromCharCode(key);
 
-  if (!isValidPartOfSentence(char, sentence, sentenceIndex)) {
-    updateMismatch(sentenceProp);
+  if (!isExpectedCharacter(char, sentence, sentenceIndex) && isValidKey) {
+    updateMismatch(sentenceState);
     char = sentence.at(sentenceIndex);
     color = r.RED;
   }
 
   if (isValidKey) {
-    addCharToInput(style, char, color, inputText, word, sentenceProp);
+    addCharToInput(style, char, color, inputText, word, sentenceState);
   }
 };
 
-const updateInput = (style, sentence, inputText, sentenceProp, word) => {
+const updateInput = (style, sentence, inputText, sentenceState, word) => {
   let key = r.GetCharPressed();
 
   while (key > 0) {
-    handleChar(style, key, inputText, sentence, sentenceProp, word);
+    processTypedChar(style, key, inputText, sentence, sentenceState, word);
     key = r.GetCharPressed();
   }
 };
 
-const handleBackspace = (inputText) => {
+const removeLastInputCharacter = (inputText) => {
   inputText.pop();
-  return inputText;
 };
 
-const update = (style, sentence, inputText, word, sentenceProp) => {
-  updateInput(style, sentence, inputText, sentenceProp, word);
+const updateTypingInput = (style, sentence, inputText, word, sentenceState) => {
+  updateInput(style, sentence, inputText, sentenceState, word);
 
   if (r.IsKeyPressed(r.KEY_BACKSPACE) && inputText.length > 0) {
-    handleBackspace(inputText);
+    removeLastInputCharacter(inputText);
     word.inputWord = word.inputWord.slice(0, -1);
-    sentenceProp.sentenceIndex -= 1;
+    sentenceState.sentenceIndex -= 1;
   }
 };
 
-const resetInput = (word) => {
-  word.inputText = [];
-  word.inputWord = "";
+const resetInput = () => {
+  return config().createInitialWordState();
 };
 
 module.exports = {
   createTextBox,
   drawCharacter,
-  draw,
-  update,
+  drawTextBox,
+  updateTypingInput,
   resetInput,
 };

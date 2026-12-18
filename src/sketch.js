@@ -1,22 +1,15 @@
 const r = require("raylib");
 const s = require("./sentence");
-const d = require("./data");
+const { targetSentences } = require("./data");
 const input = require("./input");
-const debug = require("./debug");
-const { drawAccuracy, drawBlink, drawWPM } = require("./drawHelpers");
+const { drawDebugInfo } = require("./debug");
+const { drawAccuracy, drawTypingCursor, drawWPM } = require("./drawHelpers");
 
-const {
-  sentence: sentenceProp,
-  textBox: textBoxProp,
-  screen,
-  userInput,
-  intitTypingState,
-  initWordState,
-} = require("./config");
+const { config } = require("./config");
 
-const { wpm, accuracy } = require("./matrix");
+const { calculateAccuracy, calculateWPM } = require("./matrix");
 
-const running = () => {
+const isWindowRunning = () => {
   return !r.WindowShouldClose();
 };
 
@@ -27,84 +20,79 @@ const initializeWindow = ({ height, width, title, fps }) => {
 };
 
 const setup = () => {
-  initializeWindow(screen);
-  const fontStyle = r.LoadFont(
-    "/Users/mohitchaurasiya/Library/Fonts/RobotoMono[wght].ttf",
-  );
+  const { screen, sentence } = config();
+  initializeWindow(screen());
 
-  let data = s.getSentence(d.words);
+  const FONT_PATH = "/Users/mohitchaurasiya/Library/Fonts/RobotoMono[wght].ttf";
+  const fontStyle = r.LoadFont(FONT_PATH);
 
-  const targetText = s.create({
-    data,
-    font: { size: sentenceProp.fontSize, style: fontStyle },
-    x: sentenceProp.x,
-    y: sentenceProp.y,
-    color: sentenceProp.color,
+  const sentenceData = s.getSentence(targetSentences);
+
+  const targetText = s.createTargetText({
+    data: sentenceData,
+    font: { size: sentence().fontSize, style: fontStyle },
+    x: sentence().x,
+    y: sentence().y,
+    color: sentence().color,
   });
 
-  const textBox = input.createTextBox(textBoxProp);
+  const textBox = input.createTextBox(config().textBox());
 
   return {
     screen,
     targetText,
     textBox,
-    word: initWordState(),
-    sentenceState: {
-      mismatch: 0,
-      sentenceIndex: 0,
-      charX: userInput().x,
-    },
-    result: {
-      time: 0,
-      wordPerMinute: 0,
-      accuracy: 0,
-    },
-
-    typing: intitTypingState(),
+    word: config().createInitialWordState(),
+    sentenceState: config().createInitialSentenceState(),
+    result: config().createInitialResult(),
+    typing: config().createInititalTypingState(),
     fontStyle,
   };
 };
 
-const resetResult = (result) => {
-  result.time = 0;
-  result.wordPerMinute = 0;
-  result.accuracy = 0;
+const resetResultState = () => {
+  return config().createInitialResult();
 };
 
-const resetTyping = (typing) => {
-  typing.isComplete = false;
-  typing.isStart = false;
+const resetTypingState = () => {
+  return config().createInititalTypingState();
 };
 
 const reset = (world) => {
-  const { sentenceState, result, word, typing } = world;
+  world.sentenceState = s.resetSentenceState();
+  world.targetText = s.createRandomTargetText(world.fontStyle);
+  world.word = input.resetInput();
+  world.result = resetResultState();
+  world.typing = resetTypingState();
+};
 
-  s.resetTargetText(world);
-  s.resetSentenceState(sentenceState);
-  input.resetInput(word);
-  resetResult(result);
-  resetTyping(typing);
+const updateTypingTimer = ({ screen, result }) =>
+  result.time + 1 / screen().fps;
+
+const calculateTypingResult = ({ result, sentenceState, dataLength }) => {
+  result.wordPerMinute = calculateWPM(result.time, dataLength);
+  result.accuracy = calculateAccuracy(sentenceState.mismatch, dataLength);
 };
 
 const update = (world) => {
-  const { targetText, sentenceState, result, screen, word, typing, fontStyle } =
+  const { targetText, sentenceState, result, word, screen, typing, fontStyle } =
     world;
   const dataLength = targetText.data.length;
-
-  if (r.IsKeyPressed(r.KEY_ENTER) && r.IsKeyDown(r.KEY_TAB)) {
-    s.refresh(world);
-  }
   const key = r.GetKeyPressed();
   typing.isComplete = dataLength === word.inputText.length;
+
+  if (r.IsKeyPressed(r.KEY_ENTER) && r.IsKeyDown(r.KEY_TAB)) {
+    s.refreshTypingSession(world);
+  }
 
   if (r.IsKeyPressed(r.KEY_ENTER) && typing.isComplete) {
     reset(world);
   }
 
   if (typing.isComplete) {
-    result.wordPerMinute = wpm(result.time, dataLength);
-    result.accuracy = accuracy(sentenceState.mismatch, dataLength);
-    return false;
+    calculateTypingResult({ result, sentenceState, dataLength });
+    typing.isStart = false;
+    return;
   }
 
   if (key) {
@@ -112,32 +100,40 @@ const update = (world) => {
   }
 
   if (typing.isStart) {
-    result.time += 1 / screen.fps;
+    result.time = updateTypingTimer({ screen, result });
   }
+
+  updateTypingTimer({ key, screen, typing, result });
 
   typing.frameCounter++;
 
-  input.update(fontStyle, targetText.data, word.inputText, word, sentenceState);
+  input.updateTypingInput(
+    fontStyle,
+    targetText.data,
+    word.inputText,
+    word,
+    sentenceState,
+  );
 };
 
 const draw = (world) => {
-  const { targetText, textBox, result, typing, word, screen, fontStyle } =
+  const { targetText, textBox, result, screen, typing, word, fontStyle } =
     world;
   const { accuracy, wordPerMinute } = result;
 
   r.BeginDrawing();
   r.ClearBackground(r.RAYWHITE);
 
-  input.draw(textBox);
-  s.draw(targetText);
+  input.drawTextBox(textBox);
+  s.drawTargetText(targetText);
   input.drawCharacter(word.inputText);
   r.DrawText(`Time: ${Math.floor(result.time)} sec`, 20, 100, 24, r.BLACK);
-  drawBlink(fontStyle, word, typing, screen.fps);
+  drawTypingCursor(fontStyle, word, typing, screen().fps);
 
   drawWPM(wordPerMinute);
   drawAccuracy(accuracy);
 
-  debug.drawDebug(world);
+  drawDebugInfo(world);
 
   r.EndDrawing();
 };
@@ -148,7 +144,7 @@ const tearDown = (world) => {
 };
 
 module.exports = {
-  running,
+  isWindowRunning,
   setup,
   update,
   draw,

@@ -1,22 +1,27 @@
 const r = require("raylib");
-const { wpmProp, accuracyProp, blinkProp } = require("./config");
+const { config } = require("./config");
 
 const drawAccuracy = (accuracy) => {
-  const { x, y, font, color } = wpmProp;
+  const { x, y, font, color } = config().accuracyProp();
   r.DrawText(`Accuracy : ${accuracy} %`, x, y, font, color);
 };
 
 const drawWPM = (wpm) => {
-  const { x, y, font, color } = accuracyProp;
+  const { x, y, font, color } = config().wpmProp();
   r.DrawText(`WPM : ${wpm}`, x, y, font, color);
 };
 
-const drawBlink = (fontStyle, word, { frameCounter }, fps) => {
-  const isBlinking = Math.floor((frameCounter * 2) / fps) % 2 === 0;
-  const { x, y, font, color } = blinkProp;
+const drawTypingCursor = (fontStyle, typingState, { frameCounter }, fps) => {
+  const isCursorVisible = Math.floor((frameCounter * 2) / fps) % 2 === 0;
+  const { x, y, font, color } = config().blinkProp();
 
-  if (!isBlinking) {
-    const blinkPosition = r.MeasureTextEx(fontStyle, word.inputWord, font, 0);
+  if (!isCursorVisible) {
+    const blinkPosition = r.MeasureTextEx(
+      fontStyle,
+      typingState.inputWord,
+      font,
+      0,
+    );
     blinkPosition.x += x;
     blinkPosition.y = y;
 
@@ -27,5 +32,5 @@ const drawBlink = (fontStyle, word, { frameCounter }, fps) => {
 module.exports = {
   drawAccuracy,
   drawWPM,
-  drawBlink,
+  drawTypingCursor,
 };

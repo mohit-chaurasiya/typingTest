@@ -1,60 +1,66 @@
 const r = require("raylib");
 const { randomNumber } = require("./matrix");
-const d = require("./data");
-const config = require("./config");
+const { targetSentences } = require("./data");
+const { config } = require("./config");
+const { resetInput } = require("./input");
 
-const generateRandomSentence = (words) => {
-  const pos = Math.floor(randomNumber(0, words.length));
-  return words[pos];
+const generateRandomSentence = (sentences) => {
+  const pos = Math.floor(randomNumber(0, sentences.length));
+  return sentences[pos];
 };
 
-const getSentence = (words) => {
-  const rawSentence = generateRandomSentence(words);
-  return rawSentence;
+const getSentence = (sentence) => {
+  return generateRandomSentence(sentence);
 };
 
-const create = ({ data, font, x, y, color }) => {
+const createTargetText = ({ data, font, x, y, color }) => {
   return { data, font, x, y, color };
 };
 
-const draw = (sentence) => {
+const drawTargetText = (sentence) => {
   const { data, x, y, font, color } = sentence;
 
   r.DrawTextEx(font.style, data, { x, y }, font.size, 0, color);
 };
 
-const refresh = (world) => {
-  data = getSentence(d.words);
-  world.targetText = create({
+const createRandomTargetText = (fontStyle) => {
+  const { sentence } = config();
+
+  const data = getSentence(targetSentences);
+  return createTargetText({
     data,
-    font: { size: config.sentence.fontSize, style: world.fontStyle },
-    x: config.sentence.x,
-    y: config.sentence.y,
-    color: config.sentence.color,
+    font: { size: sentence().fontSize, style: fontStyle },
+    x: sentence().x,
+    y: sentence().y,
+    color: sentence().color,
   });
 };
 
-const resetTargetText = (world) => {
-  data = getSentence(d.words);
-  world.targetText = create({
-    data,
-    font: { size: config.sentence.fontSize, style: world.fontStyle },
-    x: config.sentence.x,
-    y: config.sentence.y,
-    color: config.sentence.color,
-  });
+const resetResultState = () => {
+  return config().createInitialResult();
 };
 
-const resetSentenceState = (sentenceState) => {
-  sentenceState.mismatch = 0;
-  sentenceState.sentenceIndex = 0;
+const resetTypingState = () => {
+  return config().createInititalTypingState();
+};
+
+const refreshTypingSession = (world) => {
+  world.targetText = createRandomTargetText(world.fontStyle);
+  world.word = resetInput();
+  world.sentenceState = resetSentenceState();
+  world.result = resetResultState();
+  world.typing = resetTypingState();
+};
+
+const resetSentenceState = () => {
+  return config().createInitialSentenceState();
 };
 
 module.exports = {
-  create,
-  draw,
+  createTargetText,
+  drawTargetText,
   getSentence,
-  refresh,
-  resetTargetText,
+  refreshTypingSession,
+  createRandomTargetText,
   resetSentenceState,
 };
